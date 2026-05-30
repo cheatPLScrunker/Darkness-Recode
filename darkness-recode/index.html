@@ -1,0 +1,455 @@
+Вот обновлённый HTML-код. Я добавил универсальную поддержку эмодзи (включая флаги) через CSS-правило `font-family`, которое подключает системные шрифты для эмодзи (`Apple Color Emoji`, `Segoe UI Emoji` и др.), но **оставил флаги в select как текстовые символы** (🇷🇺, 🇺🇸 и т.д.), как у вас было. Теперь все эмодзи (включая флаги, иконки Telegram и любые другие) будут отображаться корректно на любых устройствах, независимо от основного шрифта страницы.
+
+```html
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Darkness Recode — Free Minecraft Client</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;700;900&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+  /* Глобальное правило для корректного отображения ЭМОДЗИ (любых, включая флаги) */
+  * {
+    font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Unbounded', 'Exo 2', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif;
+  }
+  /* Но для основных надписей оставляем красивый шрифт, а эмодзи возьмутся из системного */
+  body, button, input, select, .lang-select, .modal, .feature-card, .module-pill, .hero, .protection-glass, footer {
+    font-family: 'Exo 2', system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
+  }
+  h1, h2, h3, .nav-logo, .footer-logo, .dl-version, .btn-primary, .btn-secondary, .version-tag {
+    font-family: 'Unbounded', system-ui, -apple-system, 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+  }
+  
+  :root {
+    --bg:#050a05;--bg2:#07120a;--glass:rgba(10,30,15,0.55);
+    --glass-border:rgba(0,255,80,0.18);--glass-shadow:0 8px 64px rgba(0,255,60,0.10);
+    --green:#00ff50;--green-light:#a8ffb0;--green-mid:#39e87a;--green-dark:#00c93e;
+    --text:#e8ffe8;--text-muted:#7ab87a;--card-bg:rgba(0,20,8,0.7);
+    --nav-bg:rgba(5,12,7,0.85);--accent:#00ff50;--hover-glow:rgba(0,255,80,0.25);
+  }
+  [data-theme="light"] {
+    --bg:#eafff0;--bg2:#d8f5e2;--glass:rgba(255,255,255,0.60);
+    --glass-border:rgba(0,160,50,0.22);--glass-shadow:0 8px 64px rgba(0,180,60,0.10);
+    --green:#008f2e;--green-light:#005c1e;--green-mid:#00a83a;--green-dark:#007828;
+    --text:#0a1f0e;--text-muted:#3a7a50;--card-bg:rgba(220,255,230,0.75);
+    --nav-bg:rgba(230,255,238,0.90);--accent:#00a83a;--hover-glow:rgba(0,120,40,0.2);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;transition:background 0.4s,color 0.4s;}
+  #particles-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+ 
+  /* NAV */
+  nav{position:fixed;top:0;left:0;right:0;z-index:100;background:var(--nav-bg);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-bottom:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;padding:0 2.5rem;height:64px;transition:background 0.4s;}
+  .nav-logo{font-weight:900;font-size:1.25rem;background:linear-gradient(135deg,var(--green),var(--green-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.03em;}
+  .nav-links{display:flex;gap:2rem;align-items:center;}
+  .nav-links a{color:var(--text-muted);text-decoration:none;font-size:0.88rem;font-weight:500;letter-spacing:0.03em;transition:color 0.2s,text-shadow 0.2s;}
+  .nav-links a:hover{color:var(--green);text-shadow:0 0 6px var(--green);}
+  .nav-right{display:flex;gap:1rem;align-items:center;}
+ 
+  /* LANG SELECT — text flags (работают как эмодзи благодаря правилу font-family выше) */
+  .lang-select{background:var(--glass);border:1px solid var(--glass-border);color:var(--text);border-radius:8px;padding:4px 10px;font-size:0.82rem;cursor:pointer;backdrop-filter:blur(10px);outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+  .lang-select:hover{border-color:var(--green);box-shadow:0 0 8px var(--hover-glow);}
+  .lang-select option{background:#0a1f0e;color:#e8ffe8;}
+ 
+  .theme-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--glass-border);background:var(--glass);backdrop-filter:blur(10px);cursor:pointer;font-size:1rem;display:grid;place-items:center;color:var(--text);transition:all 0.25s;}
+  .theme-btn:hover{border-color:var(--green);color:var(--green);transform:scale(1.08);box-shadow:0 0 12px var(--hover-glow);}
+  .tg-link{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#229ED9,#1a7bbf);display:grid;place-items:center;text-decoration:none;transition:transform 0.25s,box-shadow 0.25s;}
+  .tg-link:hover{transform:scale(1.1);box-shadow:0 0 18px rgba(34,158,217,0.5);}
+  .tg-link svg{width:20px;height:20px;fill:#fff;}
+ 
+  /* HERO */
+  .hero{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 2rem 4rem;}
+  .hero-badge{display:inline-flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--glass-border);border-radius:100px;padding:6px 18px;font-size:0.78rem;color:var(--green-mid);font-weight:600;letter-spacing:0.07em;margin-bottom:2rem;animation:fadeDown 0.8s ease both;backdrop-filter:blur(12px);transition:border-color 0.2s,box-shadow 0.2s;}
+  .hero-badge:hover{border-color:var(--green);box-shadow:0 0 12px var(--hover-glow);}
+  .badge-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,255,80,0.7)}50%{box-shadow:0 0 0 8px rgba(0,255,80,0)}}
+  .hero h1{font-size:clamp(2.8rem,8vw,6.5rem);font-weight:900;line-height:1.05;letter-spacing:-0.04em;animation:fadeUp 0.9s 0.1s ease both;}
+  .hero h1 span{background:linear-gradient(135deg,var(--green) 0%,var(--green-light) 60%,var(--green-mid) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;}
+  .hero-sub{margin-top:1.4rem;font-size:1.1rem;color:var(--text-muted);max-width:560px;line-height:1.7;animation:fadeUp 0.9s 0.25s ease both;}
+  .hero-versions{display:flex;gap:1rem;margin-top:1.8rem;flex-wrap:wrap;justify-content:center;animation:fadeUp 0.9s 0.35s ease both;}
+  .version-tag{background:var(--glass);border:1px solid var(--glass-border);border-radius:8px;padding:6px 16px;font-size:0.82rem;color:var(--green-light);font-weight:600;backdrop-filter:blur(12px);transition:all 0.25s;cursor:default;}
+  .version-tag:hover{transform:translateY(-3px) scale(1.02);border-color:var(--green);color:var(--green);box-shadow:0 6px 18px var(--hover-glow);}
+  .hero-btns{display:flex;gap:1rem;margin-top:2.5rem;flex-wrap:wrap;justify-content:center;animation:fadeUp 0.9s 0.45s ease both;}
+  .btn-primary{background:linear-gradient(135deg,var(--green-dark),var(--green));color:#000;font-weight:700;font-size:0.9rem;padding:14px 32px;border-radius:12px;border:none;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;letter-spacing:0.02em;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 0 30px rgba(0,255,80,0.3);}
+  .btn-primary:hover{transform:translateY(-3px);box-shadow:0 0 50px rgba(0,255,80,0.6);}
+  .btn-secondary{background:var(--glass);border:1px solid var(--glass-border);color:var(--text);font-weight:600;font-size:0.9rem;padding:14px 32px;border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;letter-spacing:0.02em;backdrop-filter:blur(12px);transition:all 0.2s;}
+  .btn-secondary:hover{border-color:var(--green);color:var(--green);transform:translateY(-2px);box-shadow:0 0 20px var(--hover-glow);}
+ 
+  section{position:relative;z-index:1;padding:6rem 2rem;}
+  .container{max-width:1100px;margin:0 auto;}
+  .section-label{font-size:0.75rem;font-weight:700;letter-spacing:0.15em;color:var(--green);text-transform:uppercase;margin-bottom:1rem;}
+  .section-title{font-size:clamp(1.8rem,4vw,3rem);font-weight:800;line-height:1.15;margin-bottom:1.5rem;letter-spacing:-0.03em;}
+  .section-desc{color:var(--text-muted);font-size:1rem;line-height:1.8;max-width:500px;}
+ 
+  /* FEATURES */
+  .features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;margin-top:4rem;}
+  .feature-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:20px;padding:2rem;backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);box-shadow:var(--glass-shadow);transition:transform 0.3s,border-color 0.3s,box-shadow 0.3s;}
+  .feature-card:hover{transform:translateY(-6px);border-color:var(--green);box-shadow:0 0 40px rgba(0,255,80,0.2);}
+  .feature-icon{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,rgba(0,255,80,0.15),rgba(0,255,80,0.05));border:1px solid rgba(0,255,80,0.25);display:grid;place-items:center;font-size:1.4rem;margin-bottom:1.2rem;color:var(--green);transition:all 0.2s;}
+  .feature-card:hover .feature-icon{border-color:var(--green);background:linear-gradient(135deg,rgba(0,255,80,0.25),rgba(0,255,80,0.1));}
+  .feature-card h3{font-size:1rem;font-weight:700;margin-bottom:0.7rem;}
+  .feature-card p{font-size:0.88rem;color:var(--text-muted);line-height:1.7;}
+ 
+  /* MODULES */
+  .modules-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem;margin-top:3rem;}
+  .module-pill{background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;padding:1rem 1.2rem;backdrop-filter:blur(12px);text-align:center;transition:all 0.25s cubic-bezier(0.2,0.9,0.4,1.1);cursor:default;}
+  .module-pill:hover{border-color:var(--green);transform:translateY(-4px) scale(1.02);box-shadow:0 8px 24px var(--hover-glow);}
+  .module-pill span{font-size:0.78rem;font-weight:600;transition:color 0.2s;}
+  .module-pill:hover span{color:var(--green);}
+  .module-cat{font-size:0.68rem;color:var(--text-muted);margin-top:4px;transition:color 0.2s;}
+  .module-pill:hover .module-cat{color:var(--green-mid);}
+ 
+  /* DOWNLOAD */
+  .download-section{text-align:center;}
+  .download-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;margin-top:3rem;}
+  .dl-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:20px;padding:2.2rem;backdrop-filter:blur(18px);box-shadow:var(--glass-shadow);transition:all 0.35s cubic-bezier(0.2,0.9,0.4,1.1);position:relative;overflow:hidden;cursor:pointer;}
+  .dl-card:hover{transform:translateY(-10px) scale(1.02);border-color:var(--green);box-shadow:0 20px 40px rgba(0,255,80,0.25);}
+  .dl-card.featured{border-color:var(--green);box-shadow:0 0 30px rgba(0,255,80,0.2);}
+  .dl-card.featured:hover{box-shadow:0 0 60px rgba(0,255,80,0.35);}
+  .dl-card.featured::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--green-dark),var(--green),var(--green-light));}
+  .dl-version{font-size:1.4rem;font-weight:800;color:var(--green);margin-bottom:0.5rem;transition:text-shadow 0.2s;}
+  .dl-card:hover .dl-version{text-shadow:0 0 12px var(--green);}
+  .dl-desc{font-size:0.85rem;color:var(--text-muted);margin-bottom:1.5rem;line-height:1.6;}
+  .dl-btn{width:100%;padding:13px;border-radius:12px;background:linear-gradient(135deg,var(--green-dark),var(--green));color:#000;font-weight:700;font-size:0.85rem;border:none;cursor:pointer;transition:all 0.25s;letter-spacing:0.02em;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .dl-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,255,80,0.5);filter:brightness(1.05);}
+ 
+  /* MODAL */
+  .modal-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:1rem;}
+  .modal-overlay.active{display:flex;animation:fadeIn 0.2s ease;}
+  .modal{background:var(--card-bg);border:1px solid var(--glass-border);border-radius:24px;padding:2.5rem;max-width:520px;width:100%;backdrop-filter:blur(24px);box-shadow:0 24px 80px rgba(0,0,0,0.5);animation:slideUp 0.3s ease;}
+  .modal h2{font-size:1.3rem;font-weight:800;margin-bottom:1rem;color:var(--green);}
+  .modal p{font-size:0.88rem;color:var(--text-muted);line-height:1.8;margin-bottom:1rem;}
+  .modal-check{display:flex;gap:10px;align-items:flex-start;margin:1.5rem 0;}
+  .modal-check input{margin-top:3px;accent-color:var(--green);cursor:pointer;}
+  .modal-check label{font-size:0.85rem;color:var(--text);line-height:1.6;cursor:pointer;}
+  .modal-btns{display:flex;gap:1rem;}
+  .modal-cancel{flex:1;padding:12px;border-radius:10px;background:transparent;border:1px solid var(--glass-border);color:var(--text-muted);cursor:pointer;font-size:0.88rem;transition:all 0.2s;}
+  .modal-cancel:hover{border-color:var(--text-muted);background:rgba(255,255,255,0.05);}
+  .modal-confirm{flex:2;padding:12px;border-radius:10px;background:linear-gradient(135deg,var(--green-dark),var(--green));color:#000;font-weight:700;font-size:0.88rem;border:none;cursor:pointer;transition:all 0.2s;opacity:0.4;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .modal-confirm.enabled{opacity:1;pointer-events:all;}
+  .modal-confirm.enabled:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,255,80,0.35);}
+ 
+  /* PROTECTION */
+  .protection-glass{background:var(--glass);border:1px solid var(--glass-border);border-radius:24px;padding:3rem;backdrop-filter:blur(18px);box-shadow:var(--glass-shadow);display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;transition:border-color 0.3s,box-shadow 0.3s;}
+  .protection-glass:hover{border-color:var(--green);box-shadow:0 12px 48px var(--hover-glow);}
+  @media(max-width:700px){.protection-glass{grid-template-columns:1fr;gap:2rem;}}
+  .protection-list{list-style:none;display:flex;flex-direction:column;gap:1rem;}
+  .protection-list li{display:flex;align-items:center;gap:12px;font-size:0.9rem;color:var(--text-muted);transition:transform 0.2s,color 0.2s;}
+  .protection-list li:hover{transform:translateX(6px);color:var(--text);}
+  .prot-icon{color:var(--green);font-size:0.75rem;width:24px;height:24px;border-radius:50%;background:rgba(0,255,80,0.1);border:1px solid rgba(0,255,80,0.25);display:grid;place-items:center;flex-shrink:0;transition:all 0.2s;}
+  .protection-list li:hover .prot-icon{border-color:var(--green);background:rgba(0,255,80,0.2);}
+ 
+  /* FOOTER */
+  footer{position:relative;z-index:1;border-top:1px solid var(--glass-border);padding:3rem 2rem;text-align:center;background:var(--nav-bg);backdrop-filter:blur(20px);}
+  .footer-logo{font-size:1.5rem;font-weight:900;background:linear-gradient(135deg,var(--green),var(--green-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:1.5rem;display:inline-block;transition:filter 0.2s;}
+  .footer-logo:hover{filter:drop-shadow(0 0 8px var(--green));}
+  .footer-disclaimer{font-size:0.75rem;color:var(--text-muted);max-width:650px;margin:0 auto;line-height:1.8;}
+  .footer-disclaimer strong{color:var(--green);}
+  .footer-links{display:flex;gap:1.5rem;justify-content:center;margin:1.5rem 0;flex-wrap:wrap;}
+  .footer-links a{font-size:0.82rem;color:var(--text-muted);text-decoration:none;transition:color 0.2s,text-shadow 0.2s;}
+  .footer-links a:hover{color:var(--green);text-shadow:0 0 5px var(--green);}
+  .footer-copy{font-size:0.72rem;color:var(--text-muted);margin-top:1.5rem;opacity:0.5;}
+ 
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+  @keyframes cardIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+ 
+  .glow-ring{position:absolute;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(0,255,80,0.07) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-55%);pointer-events:none;animation:glowPulse 4s ease-in-out infinite;}
+  @keyframes glowPulse{0%,100%{transform:translate(-50%,-55%) scale(1);opacity:0.7}50%{transform:translate(-50%,-55%) scale(1.1);opacity:1}}
+ 
+  .reveal{opacity:0;transform:translateY(32px);transition:opacity 0.7s ease,transform 0.7s ease;}
+  .reveal.visible{opacity:1;transform:none;}
+ 
+  @media(max-width:600px){.nav-links{display:none;}nav{padding:0 1.2rem;}.hero h1{font-size:2.4rem;}}
+</style>
+</head>
+<body>
+<canvas id="particles-canvas"></canvas>
+ 
+<nav>
+  <span class="nav-logo" style="font-family:'Unbounded',sans-serif">DR</span>
+  <div class="nav-links">
+    <a href="#features" data-i18n="nav_features">Возможности</a>
+    <a href="#modules" data-i18n="nav_modules">Модули</a>
+    <a href="#download" data-i18n="nav_download">Скачать</a>
+    <a href="#protection" data-i18n="nav_protection">Защита</a>
+  </div>
+  <div class="nav-right">
+    <select class="lang-select" id="langSelect">
+      <option value="ru">RU 🇷🇺</option>
+      <option value="en">EN 🇺🇸</option>
+      <option value="uk">UA 🇺🇦</option>
+      <option value="de">DE 🇩🇪</option>
+      <option value="tr">TR 🇹🇷</option>
+    </select>
+    <button class="theme-btn" id="themeBtn" title="Toggle theme"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
+    <a class="tg-link" href="https://t.me/Darknes_Client" target="_blank" rel="noopener" title="Telegram">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.96 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+      </svg>
+    </a>
+  </div>
+</nav>
+ 
+<section class="hero">
+  <div class="glow-ring"></div>
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    <span data-i18n="badge_free">БЕСПЛАТНО · FREE · KOSTENLOS</span>
+  </div>
+  <h1>DARKNESS<br><span>RECODE</span></h1>
+  <p class="hero-sub" data-i18n="hero_sub">Мощный бесплатный клиент для Minecraft. Чистый код, мощные модули, стильный интерфейс.</p>
+  <div class="hero-versions">
+    <span class="version-tag">1.21.4</span>
+    <span class="version-tag">1.16.5</span>
+  </div>
+  <div class="hero-btns">
+    <a class="btn-primary" href="#download"><i class="fa-solid fa-download"></i> <span data-i18n="hero_download">Скачать бесплатно</span></a>
+    <a class="btn-secondary" href="https://t.me/Darknes_Client" target="_blank"><i class="fa-brands fa-telegram"></i> <span data-i18n="hero_tg">Telegram</span></a>
+  </div>
+</section>
+ 
+<section id="features">
+  <div class="container">
+    <div class="reveal">
+      <p class="section-label" data-i18n="feat_label">Возможности</p>
+      <h2 class="section-title" data-i18n="feat_title">Почему Darkness Recode?</h2>
+      <p class="section-desc" data-i18n="feat_desc">Разработан с нуля для максимальной производительности и стабильности на всех версиях.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal" style="animation-delay:0.1s">
+        <div class="feature-icon"><i class="fa-solid fa-bolt"></i></div>
+        <h3 data-i18n="f1_title">Высокая производительность</h3>
+        <p data-i18n="f1_desc">Оптимизированный рендеринг и минимальная нагрузка на CPU. Работает даже на слабых ПК.</p>
+      </div>
+      <div class="feature-card reveal" style="animation-delay:0.2s">
+        <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <h3 data-i18n="f2_title">Антидетект система</h3>
+        <p data-i18n="f2_desc">Продвинутая система обхода античитов. Минимальный след в логах сервера.</p>
+      </div>
+      <div class="feature-card reveal" style="animation-delay:0.3s">
+        <div class="feature-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+        <h3 data-i18n="f3_title">ClickGUI</h3>
+        <p data-i18n="f3_desc">Стильный встроенный интерфейс с glassmorphism, полностью настраиваемый.</p>
+      </div>
+      <div class="feature-card reveal" style="animation-delay:0.4s">
+        <div class="feature-icon"><i class="fa-solid fa-sliders"></i></div>
+        <h3 data-i18n="f4_title">Гибкая настройка</h3>
+        <p data-i18n="f4_desc">Каждый модуль имеет детальные настройки. Профили конфигов для разных серверов.</p>
+      </div>
+      <div class="feature-card reveal" style="animation-delay:0.5s">
+        <div class="feature-icon"><i class="fa-solid fa-layer-group"></i></div>
+        <h3 data-i18n="f5_title">Мультиверсия</h3>
+        <p data-i18n="f5_desc">Поддержка 1.16.5 и 1.21.4. Автоматическое определение версии сервера.</p>
+      </div>
+      <div class="feature-card reveal" style="animation-delay:0.6s">
+        <div class="feature-icon"><i class="fa-solid fa-infinity"></i></div>
+        <h3 data-i18n="f6_title">Полностью бесплатно</h3>
+        <p data-i18n="f6_desc">Никаких скрытых платежей. Все модули доступны бесплатно навсегда.</p>
+      </div>
+    </div>
+  </div>
+</section>
+ 
+<section id="modules">
+  <div class="container">
+    <div class="reveal">
+      <p class="section-label" data-i18n="mod_label">Модули</p>
+      <h2 class="section-title" data-i18n="mod_title">Что внутри</h2>
+    </div>
+    <div class="modules-grid reveal">
+      <div class="module-pill"><span>KillAura</span><div class="module-cat">Combat</div></div>
+      <div class="module-pill"><span>Criticals</span><div class="module-cat">Combat</div></div>
+      <div class="module-pill"><span>Velocity</span><div class="module-cat">Movement</div></div>
+      <div class="module-pill"><span>Speed</span><div class="module-cat">Movement</div></div>
+      <div class="module-pill"><span>Fly</span><div class="module-cat">Movement</div></div>
+      <div class="module-pill"><span>NoFall</span><div class="module-cat">Movement</div></div>
+      <div class="module-pill"><span>ESP</span><div class="module-cat">Render</div></div>
+      <div class="module-pill"><span>Tracers</span><div class="module-cat">Render</div></div>
+      <div class="module-pill"><span>Fullbright</span><div class="module-cat">Render</div></div>
+      <div class="module-pill"><span>AutoSprint</span><div class="module-cat">Player</div></div>
+      <div class="module-pill"><span>Scaffold</span><div class="module-cat">Player</div></div>
+      <div class="module-pill"><span>Reach</span><div class="module-cat">Combat</div></div>
+      <div class="module-pill"><span>AntiKB</span><div class="module-cat">Combat</div></div>
+      <div class="module-pill"><span>ChestESP</span><div class="module-cat">Render</div></div>
+      <div class="module-pill"><span>NameTags</span><div class="module-cat">Render</div></div>
+      <div class="module-pill"><span>Timer</span><div class="module-cat">Player</div></div>
+      <div class="module-pill"><span>AutoClicker</span><div class="module-cat">Misc</div></div>
+      <div class="module-pill"><span>Jesus</span><div class="module-cat">Movement</div></div>
+    </div>
+  </div>
+</section>
+ 
+<section id="protection">
+  <div class="container">
+    <div class="protection-glass reveal">
+      <div>
+        <p class="section-label" data-i18n="prot_label">Защита</p>
+        <h2 class="section-title" data-i18n="prot_title">Антидетект<br>технологии</h2>
+        <p class="section-desc" data-i18n="prot_desc">Darkness Recode включает несколько уровней защиты от античит систем.</p>
+      </div>
+      <ul class="protection-list">
+        <li><span class="prot-icon"><i class="fa-solid fa-check"></i></span><span data-i18n="p1">Рандомизация паттернов движения мыши</span></li>
+        <li><span class="prot-icon"><i class="fa-solid fa-check"></i></span><span data-i18n="p2">Обход Watchdog и NCP проверок</span></li>
+        <li><span class="prot-icon"><i class="fa-solid fa-check"></i></span><span data-i18n="p3">Spoofing клиентских данных</span></li>
+        <li><span class="prot-icon"><i class="fa-solid fa-check"></i></span><span data-i18n="p4">Адаптивный velocity под каждый сервер</span></li>
+        <li><span class="prot-icon"><i class="fa-solid fa-check"></i></span><span data-i18n="p5">Обход packet-based детекторов</span></li>
+        <li><span class="prot-icon"><i class="fa-solid fa-check"></i></span><span data-i18n="p6">Регулярные обновления под патчи</span></li>
+        <li><span class="prot-icon"><i class="fa-solid fa-check"></i></span><span data-i18n="p7">Работает с Badlion, Lunar, Hypixel</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+ 
+<section id="download" class="download-section">
+  <div class="container">
+    <div class="reveal">
+      <p class="section-label" data-i18n="dl_label">Скачать</p>
+      <h2 class="section-title" data-i18n="dl_title">Выбери версию</h2>
+      <p class="section-desc" style="margin:0 auto" data-i18n="dl_desc">Бесплатно. Без регистрации. Без вирусов.</p>
+    </div>
+    <div class="download-cards reveal">
+      <div class="dl-card" onclick="openModal('1.16.5')">
+        <div class="dl-version">1.16.5</div>
+        <p class="dl-desc" data-i18n="dl_165_desc">Стабильная версия для HCF, PvP серверов и классического геймплея.</p>
+        <button class="dl-btn" onclick="event.stopPropagation();openModal('1.16.5')">
+          <i class="fa-solid fa-download"></i> <span data-i18n="dl_btn">Скачать</span>
+        </button>
+      </div>
+      <div class="dl-card featured" onclick="openModal('1.21.4')">
+        <div class="dl-version">1.21.4</div>
+        <p class="dl-desc" data-i18n="dl_214_desc">Актуальная версия с поддержкой новых механик и полным набором модулей.</p>
+        <button class="dl-btn" onclick="event.stopPropagation();openModal('1.21.4')">
+          <i class="fa-solid fa-download"></i> <span data-i18n="dl_btn">Скачать</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+ 
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 data-i18n="modal_title">⚠️ Пользовательское соглашение</h2>
+    <p data-i18n="modal_p1">Использование модифицированных клиентов может нарушать правила отдельных серверов и Minecraft EULA / Mojang Terms of Service.</p>
+    <p data-i18n="modal_p2">Darkness Recode является независимым проектом и не аффилирован с Mojang AB или Microsoft Corporation. Все торговые марки принадлежат их владельцам.</p>
+    <p data-i18n="modal_p3">Авторы не несут никакой ответственности за бан аккаунта, потерю прогресса, блокировку на серверах или любые иные последствия. Используйте на свой страх и риск.</p>
+    <div class="modal-check">
+      <input type="checkbox" id="agreeCheck" onchange="toggleConfirm()">
+      <label for="agreeCheck" data-i18n="modal_agree">Я прочитал(а) и принимаю условия. Я понимаю, что авторы не несут ответственности за мой аккаунт.</label>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()" data-i18n="modal_cancel">Отмена</button>
+      <button class="modal-confirm" id="confirmBtn" onclick="startDownload()">
+        <i class="fa-solid fa-download"></i> <span data-i18n="modal_confirm">Скачать</span>
+      </button>
+    </div>
+  </div>
+</div>
+ 
+<footer>
+  <span class="footer-logo" style="font-family:'Unbounded',sans-serif">Darkness Recode</span>
+  <div class="footer-links">
+    <a href="https://t.me/Darknes_Client" target="_blank"><i class="fa-brands fa-telegram"></i> Telegram</a>
+    <a href="#features" data-i18n="nav_features">Возможности</a>
+    <a href="#download" data-i18n="nav_download">Скачать</a>
+    <a href="#protection" data-i18n="nav_protection">Защита</a>
+  </div>
+  <p class="footer-disclaimer">
+    <strong data-i18n="footer_disclaimer_title">Отказ от ответственности:</strong>
+    <span data-i18n="footer_disclaimer_text"> Darkness Recode не является официальным продуктом Mojang AB или Microsoft. Использование чит-клиентов может повлечь бан аккаунта. Авторы проекта не несут никакой ответственности за последствия использования данного программного обеспечения. Вы используете ПО на свой страх и риск.</span>
+  </p>
+  <p class="footer-copy">© 2025 Darkness Recode · Not affiliated with Mojang AB or Microsoft Corporation</p>
+</footer>
+ 
+<script>
+// PARTICLES
+const canvas = document.getElementById('particles-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resize();
+window.addEventListener('resize',resize);
+const isDark=()=>document.documentElement.getAttribute('data-theme')==='dark';
+class Particle{
+  constructor(){this.reset(true);}
+  reset(init=false){this.x=Math.random()*W;this.y=init?Math.random()*H:H+10;this.size=Math.random()*2+0.5;this.speedY=-(Math.random()*0.6+0.2);this.speedX=(Math.random()-0.5)*0.4;this.opacity=Math.random()*0.6+0.1;this.life=0;this.maxLife=Math.random()*400+200;}
+  update(){this.x+=this.speedX;this.y+=this.speedY;this.life++;if(this.y<-10||this.life>this.maxLife)this.reset();}
+  draw(){const c=isDark()?'0,255,80':'0,160,50';ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fillStyle=`rgba(${c},${this.opacity})`;ctx.fill();}
+}
+for(let i=0;i<120;i++)particles.push(new Particle());
+let stars=[];
+for(let i=0;i<60;i++)stars.push({x:Math.random()*1920,y:Math.random()*1080,r:Math.random()*1.2+0.2,twinkle:Math.random()*Math.PI*2,speed:Math.random()*0.02+0.005});
+function drawGrid(){if(!isDark())return;ctx.strokeStyle='rgba(0,255,80,0.03)';ctx.lineWidth=1;for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}}
+function animate(){ctx.clearRect(0,0,W,H);drawGrid();stars.forEach(s=>{s.twinkle+=s.speed;const a=(Math.sin(s.twinkle)*0.3+0.4)*(isDark()?1:0.4);ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(0,255,80,${a})`;ctx.fill();});particles.forEach(p=>{p.update();p.draw();});requestAnimationFrame(animate);}
+animate();
+ 
+// THEME
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const html=document.documentElement;
+  const dark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme',dark?'light':'dark');
+  document.getElementById('themeIcon').className=dark?'fa-solid fa-sun':'fa-solid fa-moon';
+});
+ 
+// MODAL + DOWNLOAD
+let currentVersion='';
+function openModal(v){
+  currentVersion=v;
+  document.getElementById('modal').classList.add('active');
+  document.getElementById('agreeCheck').checked=false;
+  document.getElementById('confirmBtn').classList.remove('enabled');
+}
+function closeModal(){document.getElementById('modal').classList.remove('active');}
+window.closeModal=closeModal;
+window.openModal=openModal;
+window.toggleConfirm=function(){
+  document.getElementById('confirmBtn').classList.toggle('enabled',document.getElementById('agreeCheck').checked);
+};
+window.startDownload=function(){
+  if(!document.getElementById('agreeCheck').checked)return;
+  closeModal();
+  // Реальное скачивание файла из папки downloads/
+  const filename = currentVersion==='1.16.5'
+    ? 'DarknessRecode.jar'
+    : 'DarknessRecode-1.0-Beta.jar';
+  const a=document.createElement('a');
+  a.href='downloads/'+filename;
+  a.download=filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+};
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeModal();});
+ 
+// SCROLL REVEAL
+const observer=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+ 
+// I18N
+const i18n={
+  ru:{nav_features:'Возможности',nav_modules:'Модули',nav_download:'Скачать',nav_protection:'Защита',badge_free:'БЕСПЛАТНО · FREE · KOSTENLOS',hero_sub:'Мощный бесплатный клиент для Minecraft. Чистый код, мощные модули, стильный интерфейс.',hero_download:'Скачать бесплатно',hero_tg:'Telegram',feat_label:'Возможности',feat_title:'Почему Darkness Recode?',feat_desc:'Разработан с нуля для максимальной производительности и стабильности.',f1_title:'Высокая производительность',f1_desc:'Оптимизированный рендеринг. Работает даже на слабых ПК.',f2_title:'Антидетект система',f2_desc:'Продвинутая система обхода античитов.',f3_title:'ClickGUI',f3_desc:'Стильный встроенный интерфейс с glassmorphism.',f4_title:'Гибкая настройка',f4_desc:'Детальные настройки каждого модуля. Профили конфигов.',f5_title:'Мультиверсия',f5_desc:'Поддержка 1.16.5 и 1.21.4.',f6_title:'Полностью бесплатно',f6_desc:'Никаких скрытых платежей.',mod_label:'Модули',mod_title:'Что внутри',prot_label:'Защита',prot_title:'Антидетект технологии',prot_desc:'Darkness Recode включает несколько уровней защиты от античит систем.',p1:'Рандомизация паттернов движения мыши',p2:'Обход Watchdog и NCP',p3:'Spoofing клиентских данных',p4:'Адаптивный velocity',p5:'Обход packet-based детекторов',p6:'Регулярные обновления',p7:'Работает с Badlion, Lunar, Hypixel',dl_label:'Скачать',dl_title:'Выбери версию',dl_desc:'Бесплатно. Без регистрации.',dl_165_desc:'Стабильная версия для HCF, PvP серверов.',dl_214_desc:'Актуальная версия с полным набором модулей.',dl_btn:'Скачать',modal_title:'⚠️ Пользовательское соглашение',modal_p1:'Использование модифицированных клиентов может нарушать правила серверов и Mojang EULA.',modal_p2:'Darkness Recode не аффилирован с Mojang AB или Microsoft Corporation.',modal_p3:'Авторы не несут ответственности за бан аккаунта или любые иные последствия.',modal_agree:'Я прочитал(а) и принимаю условия. Понимаю, что авторы не несут ответственности за мой аккаунт.',modal_cancel:'Отмена',modal_confirm:'Скачать',footer_disclaimer_title:'Отказ от ответственности:',footer_disclaimer_text:' Darkness Recode не является официальным продуктом Mojang AB или Microsoft. Авторы не несут ответственности за последствия использования.'},
+  en:{nav_features:'Features',nav_modules:'Modules',nav_download:'Download',nav_protection:'Protection',badge_free:'FREE · GRATIS · KOSTENLOS',hero_sub:'A powerful free Minecraft client. Clean code, strong modules, sleek interface.',hero_download:'Download Free',hero_tg:'Telegram',feat_label:'Features',feat_title:'Why Darkness Recode?',feat_desc:'Built from scratch for maximum performance and stability.',f1_title:'High Performance',f1_desc:'Optimized rendering. Works even on low-end PCs.',f2_title:'Anti-Detection System',f2_desc:'Advanced anti-cheat bypass system.',f3_title:'ClickGUI',f3_desc:'Sleek built-in glassmorphism interface.',f4_title:'Flexible Config',f4_desc:'Detailed module settings. Config profiles.',f5_title:'Multi-Version',f5_desc:'Supports 1.16.5 and 1.21.4.',f6_title:'Completely Free',f6_desc:'No hidden payments whatsoever.',mod_label:'Modules',mod_title:"What's Inside",prot_label:'Protection',prot_title:'Anti-Detection Technology',prot_desc:'Darkness Recode includes multiple layers of anti-cheat protection.',p1:'Mouse movement pattern randomization',p2:'Watchdog & NCP bypass',p3:'Client data spoofing',p4:'Adaptive velocity',p5:'Packet-based detector bypass',p6:'Regular updates',p7:'Works on Badlion, Lunar, Hypixel',dl_label:'Download',dl_title:'Choose Version',dl_desc:'Free. No registration.',dl_165_desc:'Stable version for HCF & PvP servers.',dl_214_desc:'Latest version with full module set.',dl_btn:'Download',modal_title:'⚠️ Terms of Use',modal_p1:'Using modified clients may violate server rules and Mojang EULA.',modal_p2:'Darkness Recode is not affiliated with Mojang AB or Microsoft Corporation.',modal_p3:'Authors take NO responsibility for account bans or any other consequences.',modal_agree:'I have read and accept the terms. I understand authors are not responsible for my account.',modal_cancel:'Cancel',modal_confirm:'Download',footer_disclaimer_title:'Disclaimer:',footer_disclaimer_text:' Darkness Recode is not an official product of Mojang AB or Microsoft. Authors are not responsible for any consequences of use.'},
+  uk:{nav_features:'Можливості',nav_modules:'Модулі',nav_download:'Завантажити',nav_protection:'Захист',badge_free:'БЕЗКОШТОВНО · FREE · GRATIS',hero_sub:'Потужний безкоштовний клієнт Minecraft. Чистий код, сильні модулі.',hero_download:'Завантажити безкоштовно',hero_tg:'Telegram',feat_label:'Можливості',feat_title:'Чому Darkness Recode?',feat_desc:'Розроблений з нуля для максимальної продуктивності.',f1_title:'Висока продуктивність',f1_desc:'Оптимізований рендеринг. Працює навіть на слабких ПК.',f2_title:'Антидетект система',f2_desc:'Просунута система обходу античитів.',f3_title:'ClickGUI',f3_desc:'Стильний glassmorphism інтерфейс.',f4_title:'Гнучке налаштування',f4_desc:'Детальні налаштування кожного модуля.',f5_title:'Мультиверсія',f5_desc:'Підтримка 1.16.5 та 1.21.4.',f6_title:'Повністю безкоштовно',f6_desc:'Жодних прихованих платежів.',mod_label:'Модулі',mod_title:'Що всередині',prot_label:'Захист',prot_title:'Антидетект технології',prot_desc:'Darkness Recode включає кілька рівнів захисту.',p1:'Рандомізація патернів руху миші',p2:'Обхід Watchdog та NCP',p3:'Spoofing клієнтських даних',p4:'Адаптивний velocity',p5:'Обхід packet-based детекторів',p6:'Регулярні оновлення',p7:'Працює з Badlion, Lunar, Hypixel',dl_label:'Завантажити',dl_title:'Обери версію',dl_desc:'Безкоштовно. Без реєстрації.',dl_165_desc:'Стабільна версія для PvP серверів.',dl_214_desc:'Актуальна версія з повним набором модулів.',dl_btn:'Завантажити',modal_title:'⚠️ Угода користувача',modal_p1:'Використання модифікованих клієнтів може порушувати правила серверів і Mojang EULA.',modal_p2:"Darkness Recode не пов'язаний з Mojang AB або Microsoft Corporation.",modal_p3:'Автори не несуть жодної відповідальності за бан акаунту або будь-які наслідки.',modal_agree:'Я прочитав(ла) та приймаю умови. Розумію, що автори не несуть відповідальності за мій акаунт.',modal_cancel:'Скасувати',modal_confirm:'Завантажити',footer_disclaimer_title:'Відмова від відповідальності:',footer_disclaimer_text:' Darkness Recode не є офіційним продуктом Mojang AB або Microsoft. Автори не несуть відповідальності за наслідки використання.'},
+  de:{nav_features:'Features',nav_modules:'Module',nav_download:'Download',nav_protection:'Schutz',badge_free:'KOSTENLOS · FREE · GRATUIT',hero_sub:'Ein leistungsstarker kostenloser Minecraft-Client. Sauberer Code, starke Module.',hero_download:'Kostenlos herunterladen',hero_tg:'Telegram',feat_label:'Features',feat_title:'Warum Darkness Recode?',feat_desc:'Von Grund auf für maximale Leistung entwickelt.',f1_title:'Hohe Leistung',f1_desc:'Optimiertes Rendering. Läuft auch auf schwachen PCs.',f2_title:'Anti-Erkennungs-System',f2_desc:'Fortgeschrittenes Anti-Cheat-Bypass-System.',f3_title:'ClickGUI',f3_desc:'Stilvolle Glassmorphism-Oberfläche.',f4_title:'Flexible Einstellungen',f4_desc:'Detaillierte Moduleinstellungen.',f5_title:'Multi-Version',f5_desc:'Unterstützt 1.16.5 und 1.21.4.',f6_title:'Völlig kostenlos',f6_desc:'Keine versteckten Zahlungen.',mod_label:'Module',mod_title:'Was ist drin',prot_label:'Schutz',prot_title:'Anti-Erkennungs-Technologie',prot_desc:'Darkness Recode bietet mehrere Schutzebenen.',p1:'Mausbewegungsmuster-Randomisierung',p2:'Watchdog & NCP Bypass',p3:'Client-Daten-Spoofing',p4:'Adaptives Velocity',p5:'Paketbasierter Detektor-Bypass',p6:'Regelmäßige Updates',p7:'Funktioniert auf Badlion, Lunar, Hypixel',dl_label:'Download',dl_title:'Version wählen',dl_desc:'Kostenlos. Ohne Registrierung.',dl_165_desc:'Stabile Version für PvP-Server.',dl_214_desc:'Aktuelle Version mit vollem Modul-Set.',dl_btn:'Herunterladen',modal_title:'⚠️ Nutzungsbedingungen',modal_p1:'Die Verwendung modifizierter Clients kann gegen Server-Regeln und Mojang EULA verstoßen.',modal_p2:'Darkness Recode ist nicht mit Mojang AB oder Microsoft Corporation verbunden.',modal_p3:'Die Autoren übernehmen KEINE Haftung für Kontosperren oder andere Folgen.',modal_agree:'Ich habe die Bedingungen gelesen und akzeptiere sie. Ich verstehe, dass die Autoren nicht für mein Konto haftbar sind.',modal_cancel:'Abbrechen',modal_confirm:'Herunterladen',footer_disclaimer_title:'Haftungsausschluss:',footer_disclaimer_text:' Darkness Recode ist kein offizielles Produkt von Mojang AB oder Microsoft. Die Autoren haften nicht für Folgen der Nutzung.'},
+  tr:{nav_features:'Özellikler',nav_modules:'Modüller',nav_download:'İndir',nav_protection:'Koruma',badge_free:'ÜCRETSİZ · FREE · GRATIS',hero_sub:'Güçlü ücretsiz bir Minecraft istemcisi. Temiz kod, güçlü modüller.',hero_download:'Ücretsiz İndir',hero_tg:'Telegram',feat_label:'Özellikler',feat_title:'Neden Darkness Recode?',feat_desc:'Maksimum performans için sıfırdan geliştirildi.',f1_title:'Yüksek Performans',f1_desc:"Optimize edilmiş render. Düşük PC'lerde bile çalışır.",f2_title:'Anti-Tespit Sistemi',f2_desc:'Gelişmiş anti-hile atlatma sistemi.',f3_title:'ClickGUI',f3_desc:'Şık glassmorphism arayüzü.',f4_title:'Esnek Ayarlar',f4_desc:'Her modül için detaylı ayarlar.',f5_title:'Çoklu Sürüm',f5_desc:'1.16.5 ve 1.21.4 desteği.',f6_title:'Tamamen Ücretsiz',f6_desc:'Gizli ödeme yok.',mod_label:'Modüller',mod_title:'İçinde Ne Var',prot_label:'Koruma',prot_title:'Anti-Tespit Teknolojisi',prot_desc:'Darkness Recode birden fazla koruma katmanı içerir.',p1:'Fare hareketi örüntü rastgeleleştirme',p2:'Watchdog & NCP atlatma',p3:'İstemci veri spoofing',p4:'Uyarlanabilir velocity',p5:'Paket tabanlı dedektör atlatma',p6:'Düzenli güncellemeler',p7:'Badlion, Lunar, Hypixel ile çalışır',dl_label:'İndir',dl_title:'Sürüm Seç',dl_desc:'Ücretsiz. Kayıtsız.',dl_165_desc:'PvP sunucuları için stabil sürüm.',dl_214_desc:'Tam modül seti ile güncel sürüm.',dl_btn:'İndir',modal_title:'⚠️ Kullanım Koşulları',modal_p1:"Modifiye istemciler kullanmak sunucu kurallarını ve Mojang EULA'yı ihlal edebilir.",modal_p2:'Darkness Recode, Mojang AB veya Microsoft Corporation ile bağlantılı değildir.',modal_p3:'Yazarlar hesap yasakları veya diğer sonuçlar için HİÇBİR sorumluluk kabul etmez.',modal_agree:'Koşulları okudum ve kabul ediyorum. Yazarların hesabımdan sorumlu olmadığını anlıyorum.',modal_cancel:'İptal',modal_confirm:'İndir',footer_disclaimer_title:'Sorumluluk Reddi:',footer_disclaimer_text:" Darkness Recode, Mojang AB veya Microsoft'un resmi ürünü değildir. Yazarlar kullanımın sonuçlarından sorumlu değildir."}
+};
+function applyLang(lang){
+  const t=i18n[lang]||i18n.ru;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n');
+    if(t[k]!==undefined)el.textContent=t[k];
+  });
+}
+document.getElementById('langSelect').addEventListener('change',e=>applyLang(e.target.value));
+applyLang('ru');
+</script>
+</body>
+</html>
+```
